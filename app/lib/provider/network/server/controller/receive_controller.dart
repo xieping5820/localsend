@@ -7,6 +7,7 @@ import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/progress_page.dart';
+import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -428,8 +429,7 @@ class ReceiveController {
           closeSession();
           _logger.info('Closing session');
 
-          // ignore: use_build_context_synchronously, discarded_futures
-          Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.receive, appStart: false));
+          _openReceiveHistory();
 
           // open the dialog to open file instantly
           if (filePath != null && filePath.isNotEmpty) {
@@ -442,6 +442,12 @@ class ReceiveController {
             );
           }
         });
+      } else if (!hasError && server.getState().webUpload != true) {
+        // The receive is done, so close the session and jump to the receive history.
+        // (When using the web upload, the user stays on the web share page.)
+        closeSession();
+        _logger.info('Closing session');
+        _openReceiveHistory();
       }
       _logger.info('Received all files.');
     }
@@ -690,6 +696,16 @@ class ReceiveController {
       ),
     );
     server.ref.notifier(fileTransferProvider).removeSession(sessionId);
+  }
+
+  /// Jumps to the receive history, keeping the home page as the root of the navigation stack.
+  void _openReceiveHistory() {
+    unawaited(
+      Routerino.context.pushAndRemoveUntilImmediately(
+        removeUntil: HomePage,
+        builder: () => const ReceiveHistoryPage(),
+      ),
+    );
   }
 }
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
@@ -11,6 +12,7 @@ import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -26,6 +28,7 @@ import 'package:routerino/routerino.dart';
 enum _EntryOption {
   open,
   showInFolder,
+  copy,
   info,
   delete
   ;
@@ -34,6 +37,7 @@ enum _EntryOption {
     return switch (this) {
       _EntryOption.open => t.receiveHistoryPage.entryActions.open,
       _EntryOption.showInFolder => t.receiveHistoryPage.entryActions.showInFolder,
+      _EntryOption.copy => t.general.copy,
       _EntryOption.info => t.receiveHistoryPage.entryActions.info,
       _EntryOption.delete => t.receiveHistoryPage.entryActions.deleteFromHistory,
     };
@@ -41,7 +45,7 @@ enum _EntryOption {
 }
 
 const _optionsAll = _EntryOption.values;
-final _optionsWithoutOpen = [_EntryOption.info, _EntryOption.delete];
+final _optionsWithoutOpen = [_EntryOption.copy, _EntryOption.info, _EntryOption.delete];
 
 class ReceiveHistoryPage extends StatelessWidget {
   const ReceiveHistoryPage({super.key});
@@ -215,6 +219,13 @@ class ReceiveHistoryPage extends StatelessWidget {
                                     folderPath: File(entry.path!).parent.path,
                                     fileName: path.basename(entry.path!),
                                   );
+                                }
+                                break;
+                              case _EntryOption.copy:
+                                // Copy the file path, or the file name (e.g. the message text) if there is no path.
+                                await Clipboard.setData(ClipboardData(text: entry.path ?? entry.fileName));
+                                if (context.mounted) {
+                                  context.showSnackBar(t.general.copiedToClipboard);
                                 }
                                 break;
                               case _EntryOption.info:
